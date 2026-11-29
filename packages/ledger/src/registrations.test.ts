@@ -16,10 +16,10 @@ afterAll(() => pool.end());
 const by = "career@btu.edu.ge";
 const giorgi: StudentInput = {
   studentId: "BTU-T-0002", firstName: "Giorgi", lastName: "Kapanadze", email: "giorgi.k@btu.edu.ge",
-  program: "Computer Science", educationLevel: "Bachelor", status: "Active",
+  program: "Information Technologies", educationLevel: "Bachelor's", status: "Active",
 };
 const row = (email: string, firstName: string, studentId: string, line = 2): RegistrationRow => ({
-  line, email, studentId, firstName, lastName: "K", program: "Computer Science", educationLevel: "Bachelor", errors: [],
+  line, email, studentId, firstName, lastName: "K", program: "Information Technologies", educationLevel: "Bachelor's", errors: [],
 });
 const ids = async () => (await db.select().from(workshopRegistrations).orderBy(workshopRegistrations.id)).map((r) => r.id);
 

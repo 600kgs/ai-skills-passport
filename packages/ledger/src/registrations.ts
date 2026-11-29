@@ -1,5 +1,5 @@
 // who registered for a workshop (from its outside form's export), who passed, and the skill records made for them
-import { nameFromEmail, type NewRecord, type RegistrationRow, type StudentInput, toTbilisi, validateStudent } from "@passport/core";
+import { nameFromEmail, type NewRecord, type RegistrationRow, type StudentInput, studyFields, toTbilisi, validateStudent } from "@passport/core";
 import { and, auditLog, type Db, eq, inArray, isNull, skillAwards, sql, students, workshopRegistrations, workshops } from "@passport/db";
 import { fail, type LedgerResult, ok, withLedgerLock } from "./lock.ts";
 import { createRecordsTx, waiting } from "./records.ts";
@@ -64,7 +64,7 @@ export async function registrationsFor(db: Db, workshopId: number) {
       if (r.studentId && r.studentId !== stored.studentId) notes.push(`typed id ${r.studentId}, stored ${stored.studentId}; the stored one is used`);
     } else {
       // no id typed: the system gives one when the record is made, so only the rest is checked here
-      errors.push(...validateStudent({ ...asStudent(r), studentId: r.studentId || "BTU-S-000000" }));
+      errors.push(...validateStudent({ ...asStudent(r), studentId: r.studentId || "BTU-S-000000" }), ...studyFields(asStudent(r)).errors);
       const owner = r.studentId ? ownerOf.get(r.studentId) : undefined;
       if (owner && owner !== r.email) errors.push(`student id ${r.studentId} belongs to ${owner}`);
       const guess = nameFromEmail(r.email);

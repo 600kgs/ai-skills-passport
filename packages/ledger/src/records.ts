@@ -1,5 +1,5 @@
 // skill records written by staff: the record form, excel uploads and workshop lists all come through here
-import { type NewRecord, type RecordInput, recordHash, type StudentInput, validateRecord, validateStudent } from "@passport/core";
+import { type NewRecord, type RecordInput, recordHash, type StudentInput, studyFields, validateRecord, validateStudent } from "@passport/core";
 import { auditLog, type Db, eq, inArray, passports, passportVersions, skillAwards, skills, sql, students } from "@passport/db";
 import { fail, type LedgerResult, ok, type Tx, withLedgerLock } from "./lock.ts";
 
@@ -42,6 +42,12 @@ async function plan(tx: Tx | Db, items: NewRecord[]) {
       earnedThrough: it.record.earnedThrough?.trim() || null };
     const errors = [...validateStudent(student), ...validateRecord(record, new Set(catalog.keys()))];
     const stored = known.get(student.studentId) ?? fresh.get(student.studentId);
+    // btu's program list applies to new values; a known student's old value stays until someone changes it
+    if (!stored || stored.program !== student.program || stored.educationLevel !== student.educationLevel || stored.status !== student.status) {
+      const study = studyFields(student);
+      errors.push(...study.errors);
+      if (study.value) student = { ...student, ...study.value };
+    }
     if (!errors.length && stored && !sameIdentity(stored, student)) {
       errors.push(`name or email differs from the stored student (${stored.firstName} ${stored.lastName}, ${stored.email}); edit the student instead`);
     }

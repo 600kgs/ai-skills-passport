@@ -22,7 +22,7 @@ beforeEach(async () => {
 const by = "admin@btu.edu.ge";
 const nino: StudentInput = {
   studentId: "BTU-T-0001", firstName: "Nino", lastName: "Maisuradze", email: "nino.m@btu.edu.ge",
-  program: "Computer Science", educationLevel: "Bachelor", status: "Active",
+  program: "Computer Science and Artificial Intelligence", educationLevel: "Bachelor's", status: "Active",
 };
 const giorgi: StudentInput = { ...nino, studentId: "BTU-T-0002", firstName: "Giorgi", lastName: "K", email: "giorgi.k@btu.edu.ge" };
 const item = (student: StudentInput, verification: "PENDING" | "CONFIRMED" = "PENDING", skillId = "SKL-001"): NewRecord =>
@@ -128,6 +128,27 @@ describe("new students without an id", () => {
   });
 });
 
+describe("program, level and status", () => {
+  it("a new student with a program BTU doesn't have is refused", async () => {
+    const r = await createRecords(db, [item({ ...nino, program: "Computer Science" })], web);
+    expect(r.rejected[0]?.errors.join()).toContain("Computer Science");
+    expect(await db.select().from(students)).toEqual([]);
+  });
+
+  it("is stored in BTU's own spelling", async () => {
+    await createRecords(db, [item({ ...nino, program: "computer science and artificial intelligence", educationLevel: "bachelor's" })], web);
+    expect((await db.select().from(students))[0]).toMatchObject({ program: "Computer Science and Artificial Intelligence", educationLevel: "Bachelor's" });
+  });
+
+  it("a known student keeps an old value that isn't on the list while it doesn't change", async () => {
+    const old = { ...nino, program: "Computer Science", educationLevel: "Bachelor" };
+    await db.insert(students).values(old);
+    await db.insert(passports).values({ passportId: "BTU-AI-000001", studentId: old.studentId, firstIssued: "2026-10-01" });
+    expect((await createRecords(db, [item(old)], web)).rejected).toEqual([]);
+    expect((await createRecords(db, [item({ ...old, program: "Cooking" }, "PENDING", "SKL-002")], web)).rejected).toHaveLength(1);
+  });
+});
+
 describe("changing records", () => {
   it("updateRecord and deleteRecord refuse an applied record", async () => {
     const { created } = await createRecords(db, [item(nino, "CONFIRMED")], web);
@@ -228,8 +249,8 @@ describe("students", () => {
     expect((await updateStudent(db, nino.studentId, { firstName: "Nina" }, by)).ok).toBe(true);
     await issuedVersionFor(created[0]!.passportId, created[0]!.recordId);
     expect((await updateStudent(db, nino.studentId, { firstName: "Nino" }, by)).ok).toBe(false);
-    expect((await updateStudent(db, nino.studentId, { program: "Data Science" }, by)).ok).toBe(true);
-    expect((await db.select().from(students))[0]).toMatchObject({ firstName: "Nina", program: "Data Science" });
+    expect((await updateStudent(db, nino.studentId, { program: "Digital Marketing" }, by)).ok).toBe(true);
+    expect((await db.select().from(students))[0]).toMatchObject({ firstName: "Nina", program: "Digital Marketing" });
   });
 
   it("updateStudent refuses an email another student has", async () => {

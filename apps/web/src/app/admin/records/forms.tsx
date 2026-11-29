@@ -1,6 +1,6 @@
 "use client";
 
-import { nameFromEmail, type RecordInput, type StudentInput } from "@passport/core";
+import { type Level, LEVELS, nameFromEmail, PROGRAMS, type RecordInput, STUDENT_STATUSES, type StudentInput } from "@passport/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -73,24 +73,46 @@ function RecordFields({ skills, value, onChange }: { skills: SkillOption[]; valu
   );
 }
 
-// email first: a new student's name is filled in from it
-const STUDENT_FIELDS = ["email", "firstName", "lastName", "studentId", "program", "educationLevel", "status"] as const;
+// email first: a new student's name is filled in from it. level before program: the level picks the program list
+const STUDENT_FIELDS = ["email", "firstName", "lastName", "studentId", "educationLevel", "program", "status"] as const;
+
+// btu's own lists; a student's older value that isn't on them still shows, so opening the form changes nothing
+function choices(k: (typeof STUDENT_FIELDS)[number], v: StudentInput): readonly string[] | null {
+  const list = k === "educationLevel" ? LEVELS : k === "program" ? PROGRAMS[v.educationLevel as Level] ?? [] : k === "status" ? STUDENT_STATUSES : null;
+  return list && v[k] && !list.includes(v[k]) ? [v[k], ...list] : list;
+}
 
 function StudentFields({ value, onChange, locked = [], idOptional = false }: {
   value: StudentInput; onChange: (v: StudentInput) => void; locked?: readonly string[]; idOptional?: boolean;
 }) {
   const r = useDict().admin.records;
   const t = r.studentFields;
+  const change = (k: (typeof STUDENT_FIELDS)[number], to: string) => {
+    const next = { ...value, [k]: to };
+    // a new level empties a program that level doesn't have
+    if (k === "educationLevel" && !(PROGRAMS[to as Level] ?? []).includes(next.program)) next.program = "";
+    onChange(next);
+  };
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {STUDENT_FIELDS.map((k) => (
-        <label key={k} className="flex flex-col gap-1">
-          <span className={caption}>{t[k]}</span>
-          <input required={!(idOptional && k === "studentId")} readOnly={locked.includes(k)} type={k === "email" ? "email" : "text"} value={value[k]}
-            placeholder={idOptional && k === "studentId" ? r.studentIdHint : undefined}
-            onChange={(e) => onChange({ ...value, [k]: e.target.value })} className={`${field} read-only:bg-panel`} />
-        </label>
-      ))}
+      {STUDENT_FIELDS.map((k) => {
+        const list = choices(k, value);
+        return (
+          <label key={k} className="flex flex-col gap-1">
+            <span className={caption}>{t[k]}</span>
+            {list ? (
+              <select required value={value[k]} onChange={(e) => change(k, e.target.value)} className={field}>
+                <option value="" disabled>{k === "program" && !value.educationLevel ? r.chooseLevelFirst : r.choose}</option>
+                {list.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input required={!(idOptional && k === "studentId")} readOnly={locked.includes(k)} type={k === "email" ? "email" : "text"} value={value[k]}
+                placeholder={idOptional && k === "studentId" ? r.studentIdHint : undefined}
+                onChange={(e) => change(k, e.target.value)} className={`${field} read-only:bg-panel`} />
+            )}
+          </label>
+        );
+      })}
     </div>
   );
 }

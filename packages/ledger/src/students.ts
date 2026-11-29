@@ -1,4 +1,4 @@
-import { type StudentInput, validateStudent } from "@passport/core";
+import { type StudentInput, studyFields, validateStudent } from "@passport/core";
 import { and, auditLog, type Db, eq, inArray, ne, passports, passportVersions, sql, students } from "@passport/db";
 import { fail, type LedgerResult, ok, withLedgerLock } from "./lock.ts";
 
@@ -15,6 +15,12 @@ export async function updateStudent(db: Db, studentId: string, patch: Partial<Om
       educationLevel: (patch.educationLevel ?? s.educationLevel).trim(), status: (patch.status ?? s.status).trim(),
     };
     const errors = validateStudent(next);
+    // btu's program list applies once someone changes one of these; old values may stay as they are
+    if (next.program !== s.program || next.educationLevel !== s.educationLevel || next.status !== s.status) {
+      const study = studyFields(next);
+      errors.push(...study.errors);
+      if (study.value) Object.assign(next, study.value);
+    }
     if (errors.length) return fail(errors.join("; "));
     const identityChanged = IDENTITY.some((k) => next[k] !== (k === "email" ? s.email.toLowerCase() : s[k]));
     if (identityChanged) {

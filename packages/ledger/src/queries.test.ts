@@ -13,7 +13,7 @@ afterAll(() => pool.end());
 
 const nino: StudentInput = {
   studentId: "BTU-T-0001", firstName: "Nino", lastName: "Maisuradze", email: "nino.m@btu.edu.ge",
-  program: "Computer Science", educationLevel: "Bachelor", status: "Active",
+  program: "Information Technologies", educationLevel: "Bachelor's", status: "Active",
 };
 const giorgi: StudentInput = { ...nino, studentId: "BTU-T-0002", firstName: "Giorgi", lastName: "Kapanadze", email: "giorgi.k@btu.edu.ge" };
 const rec = (skillId: string, verification: "PENDING" | "CONFIRMED" = "PENDING") => ({ skillId, dateEarned: "2026-11-25", earnedThrough: null, verification });

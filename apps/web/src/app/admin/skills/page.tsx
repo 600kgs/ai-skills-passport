@@ -9,6 +9,8 @@ export default async function AdminSkillsPage() {
   const canEdit = roleAtLeast((await requireRole("viewer")).role, "admin");
   const [d, list] = await Promise.all([getDict(), listSkills(getDb())]);
   const t = d.admin.skills;
+  const last = Math.max(0, ...list.map((s) => Number(/^SKL-(\d+)$/.exec(s.skillId)?.[1] ?? 0)));
+  const nextId = `SKL-${String(last + 1).padStart(3, "0")}`;
 
   return (
     <section aria-labelledby="skills-h" className="mt-10">
@@ -17,7 +19,7 @@ export default async function AdminSkillsPage() {
       {canEdit && (
         <details className="mt-6 border-2 border-line bg-white p-4">
           <summary className="cursor-pointer font-display text-2xl text-ink">{t.addTitle}</summary>
-          <div className="mt-4"><SkillForm /></div>
+          <div className="mt-4"><SkillForm nextId={nextId} /></div>
         </details>
       )}
       {list.length === 0 ? <p className="mt-6 text-muted">{t.empty}</p> : (
@@ -35,7 +37,7 @@ export default async function AdminSkillsPage() {
                 <details className="mt-2">
                   <summary className="cursor-pointer text-sm underline decoration-magenta decoration-2 underline-offset-2">{t.edit}</summary>
                   <div className="mt-3">
-                    <SkillForm initial={{ skillId: s.skillId, name: s.name, category: s.category, description: s.description, active: s.active }} />
+                    <SkillForm skillId={s.skillId} initial={{ name: s.name, category: s.category, description: s.description, active: s.active }} />
                   </div>
                 </details>
               )}

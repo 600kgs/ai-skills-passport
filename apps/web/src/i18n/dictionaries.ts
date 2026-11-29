@@ -377,6 +377,8 @@ export const en = {
       save: "Save",
       edit: "Edit",
       saved: "Saved.",
+      added: "Added {id}.",
+      idAuto: "Given by the system: {id}",
       empty: "No skills yet.",
     },
     people: {
@@ -960,6 +962,8 @@ export const ka: Dict = {
       save: "შენახვა",
       edit: "რედაქტირება",
       saved: "შენახულია.",
+      added: "{id} დაემატა.",
+      idAuto: "სისტემა მიანიჭებს: {id}",
       empty: "უნარები ჯერ არ არის.",
     },
     people: {

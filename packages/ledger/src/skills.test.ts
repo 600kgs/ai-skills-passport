@@ -3,7 +3,7 @@ import { auditLog, type Db, skillAwards, skills, sql, students } from "@passport
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetLedgerDb, setupLedgerDb } from "../test/db.ts";
-import { listSkills, saveSkill } from "./skills.ts";
+import { addSkill, listSkills, updateSkill } from "./skills.ts";
 
 let db: Db;
 let pool: pg.Pool;
@@ -12,7 +12,7 @@ afterAll(() => pool.end());
 beforeEach(() => resetLedgerDb(db));
 
 const by = "a@btu.edu.ge";
-const skill = { skillId: "SKL-001", name: "AI Literacy", category: "AI Skill" as const, description: "basics", active: true };
+const skill = { name: "AI Literacy", category: "AI Skill" as const, description: "basics", active: true };
 
 async function award(recordId: string, skillName: string, updatedAt: string) {
   await db.insert(students).values({ studentId: "BTU-T-0001", firstName: "Nino", lastName: "M", email: "n@btu.edu.ge", program: "CS", educationLevel: "Bachelor", status: "Active" })
@@ -33,30 +33,44 @@ describe("skill catalog", () => {
     expect(await db.select({ id: skills.skillId, name: skills.name }).from(skills)).toEqual([{ id: "SKL-001", name: "New name" }]);
   });
 
-  it("saveSkill adds a skill and logs it", async () => {
-    expect(await saveSkill(db, skill, by)).toEqual({ ok: true, value: "created" });
-    expect(await listSkills(db)).toMatchObject([{ skillId: "SKL-001", name: "AI Literacy" }]);
-    expect((await db.select().from(auditLog))[0]).toMatchObject({ actor: by, action: "skill_added", subject: "SKL-001" });
+  it("addSkill gives the next SKL number and logs it", async () => {
+    await db.insert(skills).values({ ...skill, skillId: "SKL-012" });
+    expect(await addSkill(db, { ...skill, name: "Prompting" }, by)).toEqual({ ok: true, value: "SKL-013" });
+    expect((await db.select().from(auditLog))[0]).toMatchObject({ actor: by, action: "skill_added", subject: "SKL-013" });
   });
 
-  it("saveSkill refuses an unknown category and a bad id", async () => {
-    expect((await saveSkill(db, { ...skill, category: "Cooking" as never }, by)).ok).toBe(false);
-    expect((await saveSkill(db, { ...skill, skillId: "skill 1" }, by)).ok).toBe(false);
-    expect((await saveSkill(db, { ...skill, name: "  " }, by)).ok).toBe(false);
+  it("addSkill starts at SKL-001 on an empty catalog", async () => {
+    expect(await addSkill(db, skill, by)).toEqual({ ok: true, value: "SKL-001" });
+  });
+
+  it("addSkill never changes a skill that is already there", async () => {
+    await addSkill(db, skill, by);
+    await addSkill(db, { ...skill, name: "Something else" }, by);
+    expect((await listSkills(db)).map((s) => [s.skillId, s.name])).toEqual([["SKL-001", "AI Literacy"], ["SKL-002", "Something else"]]);
+  });
+
+  it("addSkill refuses an unknown category and an empty name", async () => {
+    expect((await addSkill(db, { ...skill, category: "Cooking" as never }, by)).ok).toBe(false);
+    expect((await addSkill(db, { ...skill, name: "  " }, by)).ok).toBe(false);
     expect(await listSkills(db)).toEqual([]);
   });
 
-  it("saveSkill updates texts and never touches awards", async () => {
+  it("updateSkill changes texts and never touches awards", async () => {
     await award("REC-0001", "AI Literacy", "2026-10-01T00:00:00Z");
-    await saveSkill(db, skill, by);
-    expect(await saveSkill(db, { ...skill, name: "AI Literacy 2" }, by)).toEqual({ ok: true, value: "updated" });
+    await addSkill(db, skill, by);
+    expect(await updateSkill(db, "SKL-001", { ...skill, name: "AI Literacy 2" }, by)).toEqual({ ok: true, value: undefined });
     expect((await listSkills(db))[0]?.name).toBe("AI Literacy 2");
     expect((await db.select().from(skillAwards))[0]?.skillName).toBe("AI Literacy");
   });
 
+  it("updateSkill refuses a skill that doesn't exist", async () => {
+    expect((await updateSkill(db, "SKL-404", skill, by)).ok).toBe(false);
+    expect(await listSkills(db)).toEqual([]);
+  });
+
   it("listSkills can leave out inactive skills", async () => {
-    await saveSkill(db, skill, by);
-    await saveSkill(db, { ...skill, skillId: "SKL-002", active: false }, by);
+    await addSkill(db, skill, by);
+    await addSkill(db, { ...skill, active: false }, by);
     expect((await listSkills(db)).length).toBe(2);
     expect((await listSkills(db, { activeOnly: true })).map((s) => s.skillId)).toEqual(["SKL-001"]);
   });

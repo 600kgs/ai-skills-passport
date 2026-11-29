@@ -19,7 +19,7 @@ async function award(recordId: string, skillName: string, updatedAt: string) {
     .onConflictDoNothing();
   await db.insert(skillAwards).values({
     recordId, studentId: "BTU-T-0001", skillId: "SKL-001", skillName, category: "AI Skill", description: "d",
-    dateEarned: "2026-10-01", verification: "CONFIRMED", rowHash: recordId, updatedAt: new Date(updatedAt),
+    dateEarned: "2026-10-01", verification: "CONFIRMED", source: "web", rowHash: recordId, updatedAt: new Date(updatedAt),
   });
 }
 

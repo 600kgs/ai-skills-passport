@@ -1,7 +1,6 @@
 import "server-only";
 import {
   ACTIVITY_PER_PAGE, ACTIVITY_TYPES, type ActivityFilters, authorizedSigners, normalizeCode, type PassportFilters, PASSPORTS_PER_PAGE,
-  REMOVED_FROM_SHEET,
 } from "@passport/core";
 import { and, auditLog, desc, eq, inArray, passports, passportVersions, skillAwards, type SQL, sql, students, workshops } from "@passport/db";
 import { getDb } from "@/lib/db";
@@ -50,22 +49,8 @@ export async function pendingRecords() {
     .innerJoin(students, eq(students.studentId, skillAwards.studentId))
     .leftJoin(passports, eq(passports.studentId, skillAwards.studentId))
     .leftJoin(workshops, eq(workshops.id, skillAwards.workshopId))
-    // ignored = still waiting; a pending record whose row was deleted is held and listed under removedRecords instead
+    // ignored = still waiting
     .where(and(eq(skillAwards.verification, "PENDING"), eq(skillAwards.state, "ignored")))
-    .orderBy(skillAwards.recordId);
-}
-
-// records whose row was deleted from the sheet: issued ones stay in their passport, the rest are held
-export async function removedRecords() {
-  return getDb().select({
-    recordId: skillAwards.recordId, skillName: skillAwards.skillName, state: skillAwards.state,
-    firstName: students.firstName, lastName: students.lastName, passportId: passports.passportId, versionNo: passportVersions.versionNo,
-  })
-    .from(skillAwards)
-    .innerJoin(students, eq(students.studentId, skillAwards.studentId))
-    .leftJoin(passports, eq(passports.studentId, skillAwards.studentId))
-    .leftJoin(passportVersions, eq(passportVersions.id, skillAwards.appliedInVersionId))
-    .where(eq(skillAwards.error, REMOVED_FROM_SHEET))
     .orderBy(skillAwards.recordId);
 }
 
@@ -129,7 +114,7 @@ export function loggedVersion(details: unknown): string {
   return typeof n === "number" ? ` V${n}` : "";
 }
 
-// the values the program and level filters offer: whatever the sheet actually holds
+// the values the program and level filters offer: whatever the students table actually holds
 export async function passportFilterOptions() {
   const db = getDb();
   const [programs, levels] = await Promise.all([

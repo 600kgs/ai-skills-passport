@@ -33,7 +33,7 @@ export default async function RecordPage({ params }: PageProps<"/admin/records/[
         <dt className="text-muted">{t.skill}</dt><dd>{a.skillId}, {a.skillName}</dd>
         <dt className="text-muted">{t.dateEarned}</dt><dd>{formatDate(d.locale, a.dateEarned)}</dd>
         <dt className="text-muted">{t.status}</dt><dd>{status}</dd>
-        <dt className="text-muted">{t.source}</dt><dd>{t.sources[a.source as keyof typeof t.sources] ?? a.source}{a.createdBy ? `, ${a.createdBy}` : ""}</dd>
+        {Object.hasOwn(t.sources, a.source) && <><dt className="text-muted">{t.source}</dt><dd>{t.sources[a.source as keyof typeof t.sources]}{a.createdBy ? `, ${a.createdBy}` : ""}</dd></>}
         {a.decidedBy && <><dt className="text-muted">{t.decidedBy}</dt><dd>{a.decidedBy}</dd></>}
       </dl>
 

@@ -58,7 +58,7 @@ async function seed(...records: [string, string, string][]) {
   await db.insert(students).values({ studentId: "BTU-T-0001", firstName: "Giorgi", lastName: "Kapanadze", email: "btu-t-0001@example.org", program: "BA", educationLevel: "Bachelor's", status: "Active" }).onConflictDoNothing();
   await db.insert(passports).values({ passportId: "BTU-AI-000125", studentId: "BTU-T-0001", firstIssued: "2026-09-15" }).onConflictDoNothing();
   for (const [recordId, skillName, dateEarned] of records) {
-    await db.insert(skillAwards).values({ recordId, studentId: "BTU-T-0001", skillId: "SKL-001", skillName, category: "AI Skill", description: "d", dateEarned, verification: "CONFIRMED", rowHash: recordId, state: "pending" });
+    await db.insert(skillAwards).values({ recordId, studentId: "BTU-T-0001", skillId: "SKL-001", skillName, category: "AI Skill", description: "d", dateEarned, verification: "CONFIRMED", source: "web", rowHash: recordId, state: "pending" });
   }
 }
 const issue = () => issuePassport(db, deps, "BTU-AI-000125");
@@ -158,7 +158,7 @@ describe("issue job", () => {
     expect(rec?.appliedInVersionId).toBe(v2!.id);
   });
 
-  // what sync does to a pending row when the sheet changes
+  // what an edit does to a pending row
   const edit = (recordId: string, set: Partial<typeof skillAwards.$inferInsert>) =>
     db.update(skillAwards).set(set).where(eq(skillAwards.recordId, recordId));
   const reject = (recordId: string) => edit(recordId, { verification: "REJECTED", rowHash: `${recordId}-rejected`, state: "ignored" });
@@ -207,9 +207,9 @@ describe("issue job", () => {
 
     const [v] = await versions();
     expect(v!.state).toBe("issued");
-    // put back to what was issued, so the next sync sees the sheet differ and flags it as edited after issue
+    // put back to what was issued, so the next check sees the record differ and flags it as edited after issue
     expect((await db.select().from(skillAwards))[0]).toMatchObject({
-      state: "applied", appliedInVersionId: v!.id, verification: "CONFIRMED", rowHash: "REC-0001",
+      state: "applied", appliedInVersionId: v!.id, verification: "CONFIRMED", source: "web", rowHash: "REC-0001",
     });
     expect(await audit("version_issued")).toEqual([expect.objectContaining({ changedDuringIssue: ["REC-0001"] })]);
   });

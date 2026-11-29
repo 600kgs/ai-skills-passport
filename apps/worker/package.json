@@ -12,7 +12,6 @@
     "verify": "tsx scripts/verify.ts",
     "rotate-issuer": "tsx scripts/rotate-issuer.ts",
     "audit-chain": "tsx scripts/audit-chain.ts",
-    "reissue": "tsx scripts/reissue.ts",
     "revoke": "tsx scripts/revoke.ts"
   },
   "dependencies": {

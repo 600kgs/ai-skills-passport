@@ -40,7 +40,7 @@ export async function skillByLink(code: string): Promise<SkillCheck | null> {
   if (!row) return null;
   const { link, passport, student } = row;
 
-  // every row of this skill for the student; one skill can sit on the sheet twice
+  // every row of this skill for the student; a student can have one skill twice
   const awards = await db.select().from(skillAwards)
     .where(and(eq(skillAwards.studentId, student.studentId), eq(skillAwards.skillId, link.skillId)));
   const [latest] = passport.latestVersionId

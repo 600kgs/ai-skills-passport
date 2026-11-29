@@ -23,7 +23,7 @@ describe("renderMail", () => {
     expect(renderMail({ ...notice, versionNo: 1 }, "https://x.ge").subject).toContain("was issued");
   });
 
-  it("escapes data from the sheet in the html", () => {
+  it("escapes student data in the html", () => {
     const m = renderMail({ ...notice, firstName: "<b>Eve</b>", newSkills: ['AI & "Ethics"'] }, "https://x.ge");
     expect(m.html).not.toContain("<b>Eve</b>");
     expect(m.html).toContain("&#60;b&#62;Eve&#60;/b&#62;");
@@ -61,7 +61,7 @@ describe("loadNotice", () => {
     await db.insert(passports).values({ passportId: "BTU-AI-000143", studentId: "BTU-T-0025", firstIssued: "2026-10-22" });
     const award = (recordId: string, skillName: string) => ({
       recordId, studentId: "BTU-T-0025", skillId: "SKL-1", skillName, category: "AI Skill", description: "d",
-      dateEarned: "2026-10-22", verification: "CONFIRMED", rowHash: recordId, state: "applied" as const,
+      dateEarned: "2026-10-22", verification: "CONFIRMED", source: "web", rowHash: recordId, state: "applied" as const,
     });
     await db.insert(skillAwards).values([award("REC-1", "AI-Assisted Research"), award("REC-2", "Prompt Engineering")]);
     const version = (versionNo: number, code: string, ids: string[]) => ({

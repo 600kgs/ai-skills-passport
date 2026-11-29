@@ -29,7 +29,7 @@ describe("passport pdf layout", () => {
     }
   });
 
-  it("escapes names from the sheet", async () => {
+  it("escapes student names", async () => {
     const html = await renderHtml(passport(1, { firstName: "<b>Nino</b>", lastName: "O'Brien" }));
     expect(html).not.toContain("<b>Nino</b>");
     expect(html).toContain("&#60;b&#62;Nino&#60;/b&#62;");

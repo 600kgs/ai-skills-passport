@@ -33,7 +33,7 @@ export function linkedInSkillAddUrl(
   s: { passportId: string; skillId: string; skillName: string; dateEarned: string; link: string },
   publicBaseUrl: string,
 ): string | null {
-  // the sheet's calendar date, already btu's own day: no time zone to convert
+  // a calendar date, already btu's own day: no time zone to convert
   const m = /^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(s.dateEarned);
   if (!m) return null;
   const params = new URLSearchParams({

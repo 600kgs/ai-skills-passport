@@ -43,7 +43,7 @@ beforeEach(async () => {
   for (const [id, applied] of [["REC-A", v1], ["REC-B", v2], ["REC-C", v2]] as const) {
     await db.insert(skillAwards).values({
       recordId: id, studentId: "BTU-T-0001", skillId: `SKL-${id}`, skillName: id, category: "AI Skill", description: "d",
-      dateEarned: "2026-10-01", verification: "CONFIRMED", rowHash: id, state: "applied", appliedInVersionId: applied,
+      dateEarned: "2026-10-01", verification: "CONFIRMED", source: "web", rowHash: id, state: "applied", appliedInVersionId: applied,
     });
   }
   await db.update(passports).set({ latestVersionId: v2 });

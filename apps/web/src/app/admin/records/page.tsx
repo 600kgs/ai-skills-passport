@@ -69,7 +69,7 @@ export default async function AdminRecordsPage({ searchParams }: PageProps<"/adm
                   <td className="py-3 pr-4 whitespace-nowrap">{formatDate(d.locale, r.dateEarned)}</td>
                   <td className="py-3 pr-4">
                     {recordStatus(states, r)}
-                    <span className="block text-sm text-muted">{t.sources[r.source as keyof typeof t.sources] ?? r.source}</span>
+                    {Object.hasOwn(t.sources, r.source) && <span className="block text-sm text-muted">{t.sources[r.source as keyof typeof t.sources]}</span>}
                   </td>
                 </tr>
               ))}

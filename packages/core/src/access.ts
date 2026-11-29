@@ -8,5 +8,5 @@ export function isBtuAccount(user: { email: string; emailVerified: boolean }): b
   return user.emailVerified && BTU_EMAIL.test(user.email.trim().toLowerCase());
 }
 
-// a passport belongs to the student whose sheet email matches the google account
+// a passport belongs to the student whose email matches the google account
 export const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

@@ -3,7 +3,7 @@ import { normHeader, RECORD_UPLOAD_HEADERS } from "@passport/core";
 import readXlsxFile from "read-excel-file/node";
 import writeXlsxFile from "write-excel-file/node";
 
-// excel's own date cells become YYYY-MM-DD, the format the sheet uses; everything else is text
+// excel's own date cells become YYYY-MM-DD, the format records use; everything else is text
 const text = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : v == null ? "" : String(v));
 
 // the first tab that has the header row; a workbook with a cover or notes tab still works

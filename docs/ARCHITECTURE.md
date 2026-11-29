@@ -22,7 +22,7 @@ Two processes share one PostgreSQL database: a **web app** for verification, stu
 
 ## 1. Data entry, staff roles and student identification
 
-**The database is the single source of truth.** BTU staff add records on the website: one at a time with the record form, many at once from an Excel file, or from a workshop's list of who passed. The system never decides whether a student has a skill; a person at BTU does. (Until November 2026 records came from a Google Sheet; those rows are in the ledger and stay as they are.)
+**The database is the single source of truth.** BTU staff add records on the website: one at a time with the record form, many at once from an Excel file, or from a workshop's list of who passed. The system never decides whether a student has a skill; a person at BTU does.
 
 - **Staff roles**, each including the ones before it: *viewer* (reads every admin page, downloads Excel), *workshop editor* (workshops, registration lists, ticks who passed), *admin* (adds, edits, confirms and rejects records, opens any PDF), *superadmin* (manages staff and roles, revokes versions). The `ADMIN_EMAILS` setting lists superadmins that can't be removed on the website, so nobody can lock BTU out. The role is checked on the server for every page and every action, and read from the database on every request, so a change applies at once.
 - **Every record is checked** before it is saved: a real student ID, a BTU email, the required student fields, a skill from BTU's skill list, a real date, and the same name and email as the student already has. A record that fails is not saved, and the reason is shown on the page.
@@ -78,14 +78,10 @@ Our server only adds whether a version is the latest. A command-line verifier (`
 
 ## 7. Scalability: 5,000+ issues and updates a year
 
-Measured on 24 October 2026, live issue figures updated 26 October. Sync and PDF figures come from a developer PC (the sync figures are from the Google Sheet input, retired in November 2026); issue time comes from the live server (Azure, 2 vCPU, 4 GB).
+Measured on 24 October 2026, live issue figures updated 26 October. PDF figures come from a developer PC; issue time comes from the live server (Azure, 2 vCPU, 4 GB).
 
 | What | Measured |
 |---|---|
-| Parse a 5,000-row sheet | 0.18 s |
-| First sync of 5,000 new records (1,000 students) | 4.6 s |
-| Sync with nothing new | 0.39 s |
-| Sync with one new record | 0.34 s |
 | Render one passport (1 to 12 skills) | about 0.5 s, 245 to 285 KB |
 | Render 8 passports at once | 1.7 s in total |
 | Confirm click to issued version / to chain only, live | about 3 s / 1.6 to 2.5 s (43 versions, 0 failed) |

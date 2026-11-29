@@ -44,7 +44,7 @@ describe("creating records", () => {
     await db.insert(passports).values({ passportId: "BTU-AI-000150", studentId: giorgi.studentId, firstIssued: "2026-10-01" });
     await db.insert(skillAwards).values({
       recordId: "REC-0122", studentId: giorgi.studentId, skillId: "SKL-001", skillName: "x", category: "AI Skill",
-      description: "x", dateEarned: "2026-10-01", verification: "CONFIRMED", rowHash: "h", state: "applied",
+      description: "x", dateEarned: "2026-10-01", verification: "CONFIRMED", source: "web", rowHash: "h", state: "applied",
     });
     const r = await createRecords(db, [item(nino)], web);
     expect(r.created).toEqual([{ index: 0, recordId: "REC-0123", passportId: "BTU-AI-000151" }]);

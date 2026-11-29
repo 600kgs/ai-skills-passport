@@ -12,7 +12,7 @@ export type MyPassport = {
   versions: { versionNo: number; code: string; issuedAt: Date; skillCount: number; isLatest: boolean; revoked: boolean }[];
 };
 
-// the passport whose sheet email is this account's email, with its issued versions newest first
+// the passport whose student email is this account's email, with its issued versions newest first
 export async function passportForEmail(email: string): Promise<MyPassport | null> {
   const db = getDb();
   const [row] = await db.select({ passport: passports, student: students })
@@ -77,7 +77,7 @@ export async function skillsForVersion(passportId: string, code: string): Promis
     .filter((s): s is MySkill => !!s.skillId)
     .sort((a, b) => a.dateEarned.localeCompare(b.dateEarned) || a.recordId.localeCompare(b.recordId));
 
-  // the sheet allows the same skill twice for one student; linkedin gets it once, earliest date first
+  // one student can have the same skill twice; linkedin gets it once, earliest date first
   const seen = new Set<string>();
   return rows.filter((s) => {
     if (seen.has(s.skillId)) return false;

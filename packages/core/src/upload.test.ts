@@ -16,8 +16,8 @@ describe("record upload", () => {
     }]);
   });
 
-  it("reads an old file with BTU Email (Test), a title row above the header and columns in any order", () => {
-    const header = ["Skill ID", "Student ID", "First Name", "Last Name", "BTU Email (Test)", "Program", "Education Level", "Student Status", "Date Earned"];
+  it("reads a file with a title row above the header and columns in any order", () => {
+    const header = ["Skill ID", "Student ID", "First Name", "Last Name", "BTU Email", "Program", "Education Level", "Student Status", "Date Earned"];
     const r = parseRecordUpload([["Passport Skill Records"], header, ["SKL-002", "BTU-T-0002", "G", "K", "g.k@btu.edu.ge", "CS", "Master", "Active", "2026-11-01"]]);
     expect(r.rows[0]).toMatchObject({ line: 3, errors: [], item: { student: { email: "g.k@btu.edu.ge" }, record: { skillId: "SKL-002" } } });
   });

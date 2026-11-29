@@ -46,7 +46,7 @@ export function passportFilters(p: Params): PassportFilters {
 
 export const RECORDS_PER_PAGE = 25;
 export const RECORD_STATES = ["pending", "applied", "ignored", "failed", "deleted", "withdrawn"] as const;
-export const RECORD_SOURCES = ["sheet", "web", "excel", "workshop"] as const;
+export const RECORD_SOURCES = ["web", "excel", "workshop"] as const;
 
 export type RecordFilters = {
   q: string;

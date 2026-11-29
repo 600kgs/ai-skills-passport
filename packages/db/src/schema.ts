@@ -1,5 +1,5 @@
 // the issuance ledger. rows here are the source of truth for what was issued;
-// the google sheet is only the input, and the chain only holds hashes.
+// staff enter records on the website, and the chain only holds hashes.
 import { sql } from "drizzle-orm";
 import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
@@ -28,7 +28,7 @@ export const passports = pgTable("passports", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// one row per record id from the sheet. skill fields are a snapshot of what was
+// one row per record id. skill fields are a snapshot of what was
 // confirmed, so later catalog edits never change an issued passport.
 export const skillAwards = pgTable("skill_awards", {
   recordId: text("record_id").primaryKey(),
@@ -45,7 +45,7 @@ export const skillAwards = pgTable("skill_awards", {
   error: text("error"),
   appliedInVersionId: integer("applied_in_version_id"),
   // where the record came from, who made it and who confirmed or rejected it
-  source: text("source").notNull().default("sheet"),
+  source: text("source").notNull(),
   workshopId: integer("workshop_id").references((): AnyPgColumn => workshops.id),
   createdBy: text("created_by"),
   decidedBy: text("decided_by"),
@@ -98,7 +98,7 @@ export const syncRuns = pgTable("sync_runs", {
   rowsSeen: integer("rows_seen"),
   newRecords: integer("new_records"),
   failedRecords: integer("failed_records"),
-  // the sheet rows sync couldn't take, with the reason; what the admin page lists to fix
+  // the rows sync couldn't take, with the reason
   problems: jsonb("problems").$type<{ row: number; recordId: string; note: string }[]>(),
   error: text("error"),
 });

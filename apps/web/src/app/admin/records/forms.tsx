@@ -1,6 +1,6 @@
 "use client";
 
-import type { RecordInput, StudentInput } from "@passport/core";
+import { nameFromEmail, type RecordInput, type StudentInput } from "@passport/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -73,16 +73,21 @@ function RecordFields({ skills, value, onChange }: { skills: SkillOption[]; valu
   );
 }
 
-const STUDENT_FIELDS = ["studentId", "firstName", "lastName", "email", "program", "educationLevel", "status"] as const;
+// email first: a new student's name is filled in from it
+const STUDENT_FIELDS = ["email", "firstName", "lastName", "studentId", "program", "educationLevel", "status"] as const;
 
-function StudentFields({ value, onChange, locked = [] }: { value: StudentInput; onChange: (v: StudentInput) => void; locked?: readonly string[] }) {
-  const t = useDict().admin.records.studentFields;
+function StudentFields({ value, onChange, locked = [], idOptional = false }: {
+  value: StudentInput; onChange: (v: StudentInput) => void; locked?: readonly string[]; idOptional?: boolean;
+}) {
+  const r = useDict().admin.records;
+  const t = r.studentFields;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {STUDENT_FIELDS.map((k) => (
         <label key={k} className="flex flex-col gap-1">
           <span className={caption}>{t[k]}</span>
-          <input required readOnly={locked.includes(k)} type={k === "email" ? "email" : "text"} value={value[k]}
+          <input required={!(idOptional && k === "studentId")} readOnly={locked.includes(k)} type={k === "email" ? "email" : "text"} value={value[k]}
+            placeholder={idOptional && k === "studentId" ? r.studentIdHint : undefined}
             onChange={(e) => onChange({ ...value, [k]: e.target.value })} className={`${field} read-only:bg-panel`} />
         </label>
       ))}
@@ -156,7 +161,15 @@ export function NewRecordForm({ skills }: { skills: SkillOption[] }) {
             )}
           </div>
         ) : (
-          <div className="mt-4"><StudentFields value={student} onChange={setStudent} /></div>
+          <div className="mt-4">
+            <StudentFields value={student} idOptional onChange={(next) => {
+              // the name follows the email until someone types their own
+              const was = nameFromEmail(student.email);
+              const untouched = (!student.firstName && !student.lastName) || (student.firstName === was.firstName && student.lastName === was.lastName);
+              setStudent(next.email !== student.email && untouched ? { ...next, ...nameFromEmail(next.email) } : next);
+            }} />
+            <p className="mt-2 max-w-prose text-sm text-muted">{t.nameFromEmailHint}</p>
+          </div>
         )}
       </fieldset>
       <fieldset>

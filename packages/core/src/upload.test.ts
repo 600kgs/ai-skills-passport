@@ -22,6 +22,14 @@ describe("record upload", () => {
     expect(r.rows[0]).toMatchObject({ line: 3, errors: [], item: { student: { email: "g.k@btu.edu.ge" }, record: { skillId: "SKL-002" } } });
   });
 
+  it("reads a blank Student ID cell and a file without the Student ID column", () => {
+    const blank = parseRecordUpload([[...RECORD_UPLOAD_HEADERS], ["", ...row.slice(1)]]);
+    expect(blank.rows[0]).toMatchObject({ errors: [], item: { student: { studentId: "", email: "nino.m@btu.edu.ge" } } });
+    const noColumn = parseRecordUpload([RECORD_UPLOAD_HEADERS.slice(1), row.slice(1)]);
+    expect(noColumn.error).toBeUndefined();
+    expect(noColumn.rows[0]).toMatchObject({ errors: [], item: { student: { studentId: "", email: "nino.m@btu.edu.ge" } } });
+  });
+
   it("ignores Record ID and Skill Name columns and lists them in ignoredColumns", () => {
     const r = parseRecordUpload([[...RECORD_UPLOAD_HEADERS, "Record ID", "Skill Name"], [...row, "REC-0099", "Whatever"]]);
     expect(r.ignoredColumns).toEqual(["Record ID", "Skill Name"]);
@@ -41,12 +49,12 @@ describe("record upload", () => {
     expect(r.rows).toHaveLength(1);
   });
 
-  it("refuses a file without the Student ID header with a message naming the template", () => {
+  it("refuses a file without a header row with a message naming the template", () => {
     expect(parseRecordUpload([["Name", "Skill"], ["a", "b"]]).error).toContain("template");
   });
 
   it("refuses a file that misses a required column", () => {
-    expect(parseRecordUpload([["Student ID", "Skill ID"], ["BTU-T-1", "SKL-001"]]).error).toContain("First Name");
+    expect(parseRecordUpload([["BTU Email", "Skill ID"], ["a.b@btu.edu.ge", "SKL-001"]]).error).toContain("First Name");
   });
 
   it("refuses more than 500 rows", () => {

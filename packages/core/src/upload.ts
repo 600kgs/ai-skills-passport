@@ -8,15 +8,16 @@ export const RECORD_UPLOAD_HEADERS = [
   "Skill ID", "Date Earned", "Earned Through", "Verification Status",
 ] as const;
 
-const OPTIONAL = new Set(["earned through", "verification status"]);
+// a blank or missing student id is fine: the system gives new students one
+const OPTIONAL = new Set(["student id", "earned through", "verification status"]);
 
 export type UploadRow = { line: number; item: NewRecord; errors: string[] };
 export type ParsedUpload = { rows: UploadRow[]; ignoredColumns: string[]; error?: string };
 
 export function parseRecordUpload(grid: string[][]): ParsedUpload {
   const known = new Set(RECORD_UPLOAD_HEADERS.map(normHeader));
-  const headerIdx = grid.findIndex((r) => r.map(normHeader).includes("student id") && r.map(normHeader).includes("skill id"));
-  if (headerIdx < 0) return { rows: [], ignoredColumns: [], error: "The file needs a header row with Student ID and Skill ID. Start from the template." };
+  const headerIdx = grid.findIndex((r) => r.map(normHeader).includes("btu email") && r.map(normHeader).includes("skill id"));
+  if (headerIdx < 0) return { rows: [], ignoredColumns: [], error: "The file needs a header row with BTU Email and Skill ID. Start from the template." };
 
   const header = grid[headerIdx]!;
   const col = new Map<string, number>();
@@ -29,7 +30,7 @@ export function parseRecordUpload(grid: string[][]): ParsedUpload {
   for (const [i, r] of grid.slice(headerIdx + 1).entries()) {
     const get = (h: string) => (col.has(h) ? String(r[col.get(h)!] ?? "").trim() : "");
     // a row with neither a student nor a skill is a note or a blank line, not a record
-    if (!get("student id") && !get("skill id")) continue;
+    if (!get("student id") && !get("btu email") && !get("skill id")) continue;
     const status = get("verification status").toUpperCase();
     const errors = status && status !== "PENDING" && status !== "CONFIRMED"
       ? [`verification status must be PENDING, CONFIRMED or blank, got "${get("verification status")}"`] : [];

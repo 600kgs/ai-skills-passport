@@ -96,26 +96,19 @@ export async function createWorkshopRecords(db: Db, workshopId: number, by: stri
     if (!rows.length) return ok({ created: [], rejected: [] });
     const emails = rows.map((r) => r.email);
     const known = new Map((await tx.select().from(students).where(inArray(sql`lower(${students.email})`, emails))).map((s) => [s.email.toLowerCase(), s]));
-    // new students the form gave no id get the next BTU-S number
-    const [maxS] = (await tx.execute<{ n: number }>(sql`select coalesce(max(substring(student_id from '^BTU-S-(\\d+)$')::int), 0) as n from students`)).rows;
-    let nextS = Number(maxS?.n ?? 0);
-    const assigned = new Map<number, string>();
-    for (const r of rows) {
-      if (!known.has(r.email) && !r.studentId) assigned.set(r.id, `BTU-S-${String(++nextS).padStart(6, "0")}`);
-    }
     const items: NewRecord[] = rows.map((r) => {
       const s = known.get(r.email);
       return {
         // a student already in the ledger keeps who they are; only new students take what they typed
         student: s ? { studentId: s.studentId, firstName: s.firstName, lastName: s.lastName, email: s.email, program: s.program, educationLevel: s.educationLevel, status: s.status }
-          : asStudent({ ...r, studentId: assigned.get(r.id) ?? r.studentId }),
+          : asStudent(r), // no id: createRecordsTx gives the next BTU-S number
         record: { skillId: w.skillId!, dateEarned: toTbilisi(w.startsAt).slice(0, 10), earnedThrough: w.title, verification: "PENDING" },
       };
     });
     const result = await createRecordsTx(tx, items, { by, source: "workshop", workshopId });
     for (const c of result.created) {
       const reg = rows[c.index]!;
-      await tx.update(workshopRegistrations).set({ recordId: c.recordId, ...(assigned.has(reg.id) ? { studentId: assigned.get(reg.id)! } : {}) })
+      await tx.update(workshopRegistrations).set({ recordId: c.recordId, ...(reg.studentId ? {} : { studentId: c.studentId }) })
         .where(eq(workshopRegistrations.id, reg.id));
     }
     const created = result.created.map((c) => c.recordId);

@@ -25,9 +25,19 @@ async function plan(tx: Tx | Db, items: NewRecord[]) {
   const live = await tx.select({ recordId: skillAwards.recordId, studentId: skillAwards.studentId, skillId: skillAwards.skillId, dateEarned: skillAwards.dateEarned })
     .from(skillAwards).where(sql`${skillAwards.state} not in ('deleted', 'withdrawn') and ${skillAwards.verification} <> 'REJECTED'`);
   const holding = new Map(live.map((a) => [`${a.studentId}|${a.skillId}|${a.dateEarned}`, a.recordId]));
+  // a new student given no id gets the next BTU-S number; nobody at btu has to invent one
+  let lastS = Math.max(0, ...[...known.keys()].map((id) => num(id, /^BTU-S-(\d+)$/)));
 
   return items.map((it, index) => {
-    const student = clean(it.student);
+    let student = clean(it.student);
+    let generated = false;
+    if (!student.studentId) {
+      // a known email is that student, under the name already stored
+      const owner = emailOwner.get(student.email);
+      const stored = owner ? known.get(owner) ?? fresh.get(owner) : undefined;
+      if (stored) student = { ...student, studentId: stored.studentId, firstName: stored.firstName, lastName: stored.lastName, email: lower(stored.email) };
+      else { student = { ...student, studentId: `BTU-S-${String(lastS + 1).padStart(6, "0")}` }; generated = true; }
+    }
     const record: RecordInput = { ...it.record, skillId: it.record.skillId.trim().toUpperCase(), dateEarned: it.record.dateEarned.trim(),
       earnedThrough: it.record.earnedThrough?.trim() || null };
     const errors = [...validateStudent(student), ...validateRecord(record, new Set(catalog.keys()))];
@@ -44,6 +54,7 @@ async function plan(tx: Tx | Db, items: NewRecord[]) {
     if (!errors.length && twin) errors.push(`${student.studentId} already has ${record.skillId} for ${record.dateEarned} (${twin})`);
     const newStudent = !known.has(student.studentId);
     if (!errors.length && newStudent && !fresh.has(student.studentId)) {
+      if (generated) lastS++;
       fresh.set(student.studentId, student);
       emailOwner.set(student.email, student.studentId);
     }
@@ -81,7 +92,7 @@ export async function createRecordsTx(tx: Tx, items: NewRecord[], opts: CreateOp
   let nextRec = Number(maxes?.rec ?? 0);
   let nextPass = Number(maxes?.pass ?? 0);
   const passportOf = new Map((await tx.select().from(passports)).map((p) => [p.studentId, p.passportId]));
-  const created: { index: number; recordId: string; passportId: string }[] = [];
+  const created: { index: number; recordId: string; passportId: string; studentId: string }[] = [];
   const rejected: { index: number; errors: string[] }[] = [];
   const today = new Date().toISOString().slice(0, 10);
   const now = new Date();
@@ -111,7 +122,7 @@ export async function createRecordsTx(tx: Tx, items: NewRecord[], opts: CreateOp
     });
     await tx.insert(auditLog).values({ actor: opts.by, action: "record_created", subject: recordId,
       details: { studentId: p.student.studentId, skillId: p.skill.skillId, verification: p.record.verification, source: opts.source } });
-    created.push({ index: p.index, recordId, passportId });
+    created.push({ index: p.index, recordId, passportId, studentId: p.student.studentId });
   }
   const queue = await waiting(tx, [...new Set(planned.filter((p) => !p.errors.length).map((p) => p.student.studentId))]);
   return { created, rejected, queue };

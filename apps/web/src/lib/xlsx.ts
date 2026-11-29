@@ -11,7 +11,7 @@ export async function readUpload(bytes: Buffer): Promise<string[][] | null> {
   const sheets = await readXlsxFile(bytes);
   for (const { data } of sheets) {
     const grid = data.map((row) => row.map(text));
-    if (grid.some((r) => r.map(normHeader).includes("student id") && r.map(normHeader).includes("skill id"))) return grid;
+    if (grid.some((r) => r.map(normHeader).includes("btu email") && r.map(normHeader).includes("skill id"))) return grid;
   }
   return null;
 }

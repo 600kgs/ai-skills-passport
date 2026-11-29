@@ -37,7 +37,7 @@ async function check(grid: string[][]) {
   const rows = parsed.rows.map((r, i) => {
     const errors = [...r.errors, ...(ledger[i]?.errors ?? [])];
     const s = r.item.student;
-    return { line: r.line, label: `${s.firstName} ${s.lastName} (${s.studentId}), ${r.item.record.skillId}`, ok: !errors.length, errors, item: r.item };
+    return { line: r.line, label: `${s.firstName} ${s.lastName} (${s.studentId || s.email}), ${r.item.record.skillId}`, ok: !errors.length, errors, item: r.item };
   });
   return { rows, ignoredColumns: parsed.ignoredColumns } as const;
 }

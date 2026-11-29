@@ -47,7 +47,7 @@ describe("creating records", () => {
       description: "x", dateEarned: "2026-10-01", verification: "CONFIRMED", source: "web", rowHash: "h", state: "applied",
     });
     const r = await createRecords(db, [item(nino)], web);
-    expect(r.created).toEqual([{ index: 0, recordId: "REC-0123", passportId: "BTU-AI-000151" }]);
+    expect(r.created).toEqual([{ index: 0, recordId: "REC-0123", passportId: "BTU-AI-000151", studentId: nino.studentId }]);
     const [award] = await db.select().from(skillAwards).where(eq(skillAwards.recordId, "REC-0123"));
     expect(award).toMatchObject({ skillName: "AI Literacy", category: "AI Skill", source: "web", createdBy: by, state: "ignored", verification: "PENDING" });
     expect((await db.select().from(auditLog)).map((a) => a.action)).toEqual(["passport_created", "record_created"]);
@@ -94,6 +94,37 @@ describe("creating records", () => {
     const c = await checkRecords(db, [item({ ...nino, firstName: "Nina" }), item(giorgi), item(giorgi, "PENDING", "SKL-404")]);
     expect(c.map((x) => [x.errors.length > 0, x.newStudent])).toEqual([[true, false], [false, true], [true, true]]);
     expect(await db.select().from(students)).toHaveLength(1);
+  });
+});
+
+describe("new students without an id", () => {
+  const noId = (s: StudentInput): StudentInput => ({ ...s, studentId: "" });
+
+  it("get the next BTU-S id", async () => {
+    await db.insert(students).values({ ...giorgi, studentId: "BTU-S-000002" });
+    const r = await createRecords(db, [item(noId(nino))], web);
+    expect(r.rejected).toEqual([]);
+    expect(r.created[0]).toMatchObject({ studentId: "BTU-S-000003" });
+    expect((await db.select().from(students).where(eq(students.email, nino.email)))[0]?.studentId).toBe("BTU-S-000003");
+  });
+
+  it("share one new id when the same new email comes twice in a batch", async () => {
+    const r = await createRecords(db, [item(noId(nino)), item(noId(nino), "PENDING", "SKL-002")], web);
+    expect(r.created.map((c) => c.studentId)).toEqual(["BTU-S-000001", "BTU-S-000001"]);
+    expect(await db.select().from(students)).toHaveLength(1);
+  });
+
+  it("go to the stored student when the email is known, keeping the stored name", async () => {
+    await createRecords(db, [item(nino)], web);
+    const r = await createRecords(db, [item({ ...noId(nino), firstName: "Ninoo", lastName: "M" }, "PENDING", "SKL-002")], web);
+    expect(r.rejected).toEqual([]);
+    expect(r.created[0]).toMatchObject({ studentId: nino.studentId });
+    expect(await db.select().from(students)).toHaveLength(1);
+  });
+
+  it("checkRecords marks them as new without writing", async () => {
+    expect(await checkRecords(db, [item(noId(nino))])).toEqual([{ index: 0, errors: [], newStudent: true }]);
+    expect(await db.select().from(students)).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@ describe("registration export", () => {
     const r = parseRegistrations([header, nino]);
     expect(r.error).toBeUndefined();
     expect(r.rows).toEqual([{
-      line: 2, email: "nino.m@btu.edu.ge", studentId: "BTU-T-0001", firstName: "Nino", lastName: "Maisuradze",
+      line: 2, email: "nino.m@btu.edu.ge", studentId: "BTU-T-0001", firstName: "Nino", lastName: "M",
       program: "Computer Science", educationLevel: "Bachelor", errors: [],
     }]);
   });
@@ -20,10 +20,10 @@ describe("registration export", () => {
   });
 
   it("same email twice keeps the later row", () => {
-    const again = [...nino]; again[2] = "Nina";
+    const again = [...nino]; again[5] = "Digital Marketing";
     const r = parseRegistrations([header, nino, again]);
     expect(r.rows).toHaveLength(1);
-    expect(r.rows[0]).toMatchObject({ line: 3, firstName: "Nina" });
+    expect(r.rows[0]).toMatchObject({ line: 3, program: "Digital Marketing" });
   });
 
   it("a gmail address is a row error", () => {
@@ -33,6 +33,12 @@ describe("registration export", () => {
 
   it("skips blank lines", () => {
     expect(parseRegistrations([header, nino, ["", "", ""]]).rows).toHaveLength(1);
+  });
+
+  it("ignores extra questions that only mention a field's word", () => {
+    const h = ["Timestamp", "Email address", "გუნდის სახელი / Team name", "Which program told you about this?", "საფეხური / Education level", "პროგრამა / Program", "Expectations"];
+    const r = parseRegistrations([h, ["x", "nika.loliashvili.1@btu.edu.ge", "Git Happens", "Instagram", "Master's", "Information Systems Management - DevOps", "learn"]]);
+    expect(r.rows[0]).toMatchObject({ firstName: "Nika", lastName: "Loliashvili", program: "Information Systems Management - DevOps", educationLevel: "Master's", errors: [] });
   });
 
   it("a file without an email column is an error", () => {
@@ -60,9 +66,9 @@ describe("names from the email", () => {
     expect(r.rows[0]).toMatchObject({ email: "nika.loliashvili.1@btu.edu.ge", firstName: "Nika", lastName: "Loliashvili", studentId: "", errors: [] });
   });
 
-  it("names a student typed win over the email", () => {
-    const r = parseRegistrations([["Email address", "First name", "Last name"], ["nika.loliashvili.1@btu.edu.ge", "Nikoloz", "Loliashvili"]]);
-    expect(r.rows[0]!.firstName).toBe("Nikoloz");
+  it("names always come from the email, even when the form asks for them", () => {
+    const r = parseRegistrations([["Email address", "First name", "Last name"], ["nika.loliashvili.1@btu.edu.ge", "nikoloz", "loli"]]);
+    expect(r.rows[0]).toMatchObject({ firstName: "Nika", lastName: "Loliashvili" });
   });
 });
 

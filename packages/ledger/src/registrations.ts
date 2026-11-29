@@ -14,9 +14,9 @@ export async function saveRegistrations(db: Db, workshopId: number, rows: Regist
       .where(eq(workshopRegistrations.workshopId, workshopId))).map((r) => r.email));
     let added = 0, updated = 0;
     for (const r of rows.filter((x) => !x.errors.length)) {
-      const fields = { studentId: r.studentId, firstName: r.firstName, lastName: r.lastName, program: r.program, educationLevel: r.educationLevel };
-      // passed and record_id are left alone: a fresh export never undoes what staff ticked or created
-      await tx.insert(workshopRegistrations).values({ workshopId, email: r.email.toLowerCase(), ...fields, uploadedBy: by })
+      const fields = { studentId: r.studentId, program: r.program, educationLevel: r.educationLevel };
+      // passed, record_id and the name are left alone: a fresh export never undoes what staff ticked, created or corrected
+      await tx.insert(workshopRegistrations).values({ workshopId, email: r.email.toLowerCase(), ...fields, firstName: r.firstName, lastName: r.lastName, uploadedBy: by })
         .onConflictDoUpdate({ target: [workshopRegistrations.workshopId, workshopRegistrations.email], set: { ...fields, uploadedBy: by, uploadedAt: new Date() } });
       if (existing.has(r.email.toLowerCase())) updated++; else added++;
     }

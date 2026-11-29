@@ -82,8 +82,16 @@ describe("registrations", () => {
     const r = await saveRegistrations(db, workshopId, [row("nino.m@btu.edu.ge", "Nina", "BTU-T-0001"), row("luka@btu.edu.ge", "Luka", "BTU-T-0003", 3)], by);
     expect(r).toEqual({ ok: true, value: { added: 1, updated: 1 } });
     const [nino] = await db.select().from(workshopRegistrations).where(eq(workshopRegistrations.email, "nino.m@btu.edu.ge"));
-    expect(nino).toMatchObject({ passed: true, firstName: "Nina" });
+    expect(nino).toMatchObject({ passed: true, firstName: "Nino" });
     expect(nino!.recordId).toMatch(/^REC-/);
+  });
+
+  it("a re-upload keeps a name staff corrected", async () => {
+    await saveRegistrations(db, workshopId, [row("otaritomas.sepashvili.1@btu.edu.ge", "Otaritomas", "")], by);
+    const [id] = await ids();
+    await renameRegistration(db, workshopId, id!, "Otari Tomas", "Sepashvili", by);
+    await saveRegistrations(db, workshopId, [row("otaritomas.sepashvili.1@btu.edu.ge", "Otaritomas", "")], by);
+    expect((await db.select().from(workshopRegistrations))[0]).toMatchObject({ firstName: "Otari Tomas" });
   });
 
   it("new student gets status Active and a passport", async () => {

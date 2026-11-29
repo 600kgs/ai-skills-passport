@@ -1,13 +1,13 @@
 // a workshop's registration list, as exported from its google form (xlsx or csv).
-// question titles vary ("სახელი / First name (Latin letters)"), so a column belongs to a field when its title contains one of the field's names
+// a column belongs to a field when one side of its title, split at "/" and without brackets, is the field's name:
+// "პროგრამა / Program" counts, "Which program told you?" or "გუნდის სახელი / Team name" doesn't.
+// names are never read from the form: they always come from the email (staff can correct them before the first issue)
 import { isBtuAccount } from "./access.ts";
 import { normHeader } from "./records.ts";
 
 export const REGISTRATION_FIELDS = {
   email: ["email address", "email", "ელ-ფოსტა", "ელფოსტა"],
   studentId: ["student id", "სტუდენტის id"],
-  firstName: ["first name", "სახელი"],
-  lastName: ["last name", "გვარი"],
   program: ["program", "პროგრამა"],
   educationLevel: ["education level", "საფეხური"],
 } as const;
@@ -18,19 +18,15 @@ export type RegistrationRow = {
   program: string; educationLevel: string; errors: string[];
 };
 
-// each field takes the first column whose title contains one of its names, longest names tried first,
-// and a column serves one field only
+const sides = (title: string) => normHeader(title).split("/").map((s) => s.replace(/\(.*?\)/g, "").trim());
+
+// each field takes the first column with one of its names as a side of the title
 function columnsOf(header: string[]): Partial<Record<Field, number>> {
-  const titles = header.map(normHeader);
-  const pairs = (Object.entries(REGISTRATION_FIELDS) as [Field, readonly string[]][])
-    .flatMap(([field, names]) => names.map((name) => ({ field, name })))
-    .sort((a, b) => b.name.length - a.name.length);
+  const titles = header.map(sides);
   const cols: Partial<Record<Field, number>> = {};
-  const taken = new Set<number>();
-  for (const { field, name } of pairs) {
-    if (cols[field] !== undefined) continue;
-    const i = titles.findIndex((t, idx) => !taken.has(idx) && t.includes(name));
-    if (i >= 0) { cols[field] = i; taken.add(i); }
+  for (const [field, names] of Object.entries(REGISTRATION_FIELDS) as [Field, readonly string[]][]) {
+    const i = titles.findIndex((t) => t.some((s) => (names as readonly string[]).includes(s)));
+    if (i >= 0) cols[field] = i;
   }
   return cols;
 }
@@ -52,15 +48,12 @@ export function parseRegistrations(grid: string[][]): { rows: RegistrationRow[];
   for (const [i, r] of grid.slice(headerIdx + 1).entries()) {
     const get = (f: Field) => (cols[f] === undefined ? "" : String(r[cols[f]!] ?? "").trim());
     const email = get("email").toLowerCase();
-    if (!email && !get("studentId") && !get("firstName")) continue;
+    if (!email && !get("studentId")) continue;
     const errors = isBtuAccount({ email, emailVerified: true }) ? [] : [`"${get("email")}" isn't a btu.edu.ge address`];
     // the newest answer from the same person wins
     byEmail.delete(email);
-    // the form may not ask for names at all; then they come from the address
-    const guess = nameFromEmail(email);
     byEmail.set(email, {
-      line: headerIdx + 2 + i, email, studentId: get("studentId"),
-      firstName: get("firstName") || guess.firstName, lastName: get("lastName") || guess.lastName,
+      line: headerIdx + 2 + i, email, studentId: get("studentId"), ...nameFromEmail(email),
       program: get("program"), educationLevel: get("educationLevel"), errors,
     });
   }

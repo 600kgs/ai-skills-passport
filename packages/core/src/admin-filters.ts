@@ -21,6 +21,9 @@ const id = (p: Params, key: string) => {
 
 export const PASSPORT_SORTS = ["newest", "name", "id", "versions"] as const;
 export type PassportSort = (typeof PASSPORT_SORTS)[number];
+export type SortDir = "asc" | "desc";
+// the direction a column sorts in when first clicked: dates and versions newest first, names and ids a to z
+export const SORT_DIR: Record<PassportSort, SortDir> = { newest: "desc", versions: "desc", name: "asc", id: "asc" };
 
 export type PassportFilters = {
   q: string;
@@ -28,18 +31,22 @@ export type PassportFilters = {
   level: string;
   updated: "" | "yes" | "no";
   sort: PassportSort;
+  dir: SortDir;
   page: number;
 };
 
 export function passportFilters(p: Params): PassportFilters {
-  const sort = one(p, "sort");
+  const sortParam = one(p, "sort");
+  const sort = (PASSPORT_SORTS as readonly string[]).includes(sortParam) ? (sortParam as PassportSort) : "newest";
+  const dir = one(p, "dir");
   const updated = one(p, "updated");
   return {
     q: text(p, "q"),
     program: text(p, "program", 200),
     level: text(p, "level", 200),
     updated: updated === "yes" || updated === "no" ? updated : "",
-    sort: (PASSPORT_SORTS as readonly string[]).includes(sort) ? (sort as PassportSort) : "newest",
+    sort,
+    dir: dir === "asc" || dir === "desc" ? dir : SORT_DIR[sort],
     page: pageNo(p, "page"),
   };
 }

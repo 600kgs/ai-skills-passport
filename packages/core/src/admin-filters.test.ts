@@ -3,12 +3,12 @@ import { activityFilters, pageWindow, passportFilters, queryString, recordFilter
 
 describe("passportFilters", () => {
   it("gives the default view for an empty url", () => {
-    expect(passportFilters({})).toEqual({ q: "", program: "", level: "", updated: "", sort: "newest", page: 1 });
+    expect(passportFilters({})).toEqual({ q: "", program: "", level: "", updated: "", sort: "newest", dir: "desc", page: 1 });
   });
 
   it("reads a shared link back", () => {
     expect(passportFilters({ q: " Giorgi ", program: "Computer Science", level: "Bachelor", updated: "yes", sort: "name", page: "3" }))
-      .toEqual({ q: "Giorgi", program: "Computer Science", level: "Bachelor", updated: "yes", sort: "name", page: 3 });
+      .toEqual({ q: "Giorgi", program: "Computer Science", level: "Bachelor", updated: "yes", sort: "name", dir: "asc", page: 3 });
   });
 
   it("falls back on anything a hand-edited link can hold", () => {
@@ -16,6 +16,14 @@ describe("passportFilters", () => {
     expect(passportFilters({ page: "1.5" }).page).toBe(1);
     expect(passportFilters({ page: "999999999" }).page).toBe(1);
     expect(passportFilters({ q: "x".repeat(500) }).q).toHaveLength(100);
+  });
+
+  it("gives each column its own direction, which a link can flip", () => {
+    expect(passportFilters({ sort: "id" }).dir).toBe("asc");
+    expect(passportFilters({ sort: "versions" }).dir).toBe("desc");
+    expect(passportFilters({ sort: "id", dir: "desc" }).dir).toBe("desc");
+    expect(passportFilters({ dir: "asc" }).dir).toBe("asc");
+    expect(passportFilters({ sort: "name", dir: "sideways" }).dir).toBe("asc");
   });
 
   it("takes the first value when a key repeats", () => {

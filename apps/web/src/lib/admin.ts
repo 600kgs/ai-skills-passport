@@ -76,11 +76,13 @@ export async function listPassports(f: PassportFilters, perPage = PASSPORTS_PER_
   if (f.updated === "no") conds.push(sql`${passportVersions.versionNo} = 1`);
   const where = conds.length ? and(...conds) : undefined;
 
+  // f.dir is only ever "asc" or "desc" (passportFilters checks it), so it can go into the sql as is
+  const dir = sql.raw(f.dir);
   const order = {
-    newest: [sql`${passportVersions.issuedAt} desc nulls last`, passports.passportId],
-    name: [students.lastName, students.firstName, passports.passportId],
-    id: [passports.passportId],
-    versions: [sql`${passportVersions.versionNo} desc nulls last`, passports.passportId],
+    newest: [sql`${passportVersions.issuedAt} ${dir} nulls last`, passports.passportId],
+    name: [sql`${students.lastName} ${dir}`, sql`${students.firstName} ${dir}`, passports.passportId],
+    id: [sql`${passports.passportId} ${dir}`],
+    versions: [sql`${passportVersions.versionNo} ${dir} nulls last`, passports.passportId],
   }[f.sort];
 
   const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(passports)

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type PassportFilters, passportFilters, type PassportSort, queryString, roleAtLeast } from "@passport/core";
+import { type PassportFilters, passportFilters, type PassportSort, queryString, roleAtLeast, SORT_DIR } from "@passport/core";
 import { fill, formatDate } from "@/i18n/format";
 import { getDict } from "@/i18n/server";
 import { listPassports, passportFilterOptions } from "@/lib/admin";
@@ -12,8 +12,10 @@ const field = "h-12 min-w-0 border-2 border-line bg-white px-3 text-lg text-ink 
 // the filters live in the url, so a filtered view is a link and the form works without javascript
 const href = (f: PassportFilters, change: Partial<PassportFilters>) => {
   const n = { ...f, page: 1, ...change };
-  return `/admin/passports${queryString({ q: n.q, program: n.program, level: n.level, updated: n.updated, sort: n.sort === "newest" ? "" : n.sort, page: n.page > 1 ? n.page : null })}`;
+  return `/admin/passports${queryString({ ...sortParams(n), q: n.q, program: n.program, level: n.level, updated: n.updated, page: n.page > 1 ? n.page : null })}`;
 };
+// a column's own direction stays out of the url, so plain links stay short
+const sortParams = (f: PassportFilters) => ({ sort: f.sort === "newest" ? "" : f.sort, dir: f.dir === SORT_DIR[f.sort] ? "" : f.dir });
 
 export default async function AdminPassportsPage({ searchParams }: PageProps<"/admin/passports">) {
   const canPdf = roleAtLeast((await requireRole("viewer")).role, "admin");
@@ -22,20 +24,25 @@ export default async function AdminPassportsPage({ searchParams }: PageProps<"/a
   const t = d.admin.passports;
   const filtered = !!(f.q || f.program || f.level || f.updated);
 
-  const sortable = (label: string, sort: PassportSort) => (
-    <th scope="col" aria-sort={f.sort === sort ? (sort === "name" || sort === "id" ? "ascending" : "descending") : undefined} className="py-2 pr-4 font-normal">
-      <Link href={href(f, { sort })} aria-label={fill(t.sortBy, { col: label })} className={`font-display text-xl ${f.sort === sort ? "text-magenta" : "text-blue hover:text-magenta"}`}>
-        {label}{f.sort === sort && <span aria-hidden> ↓</span>}
-      </Link>
-    </th>
-  );
+  // the column already sorted by flips its direction; any other starts in its own
+  const sortable = (label: string, sort: PassportSort) => {
+    const on = f.sort === sort;
+    const next = { sort, dir: on ? (f.dir === "asc" ? "desc" : "asc") : SORT_DIR[sort] } as const;
+    return (
+      <th scope="col" aria-sort={on ? (f.dir === "asc" ? "ascending" : "descending") : undefined} className="py-2 pr-4 font-normal">
+        <Link href={href(f, next)} aria-label={fill(t.sortBy, { col: label })} className={`font-display text-xl ${on ? "text-magenta" : "text-blue hover:text-magenta"}`}>
+          {label}{on && <span aria-hidden> {f.dir === "asc" ? "↑" : "↓"}</span>}
+        </Link>
+      </th>
+    );
+  };
   const plain = (label: string) => <th scope="col" className="py-2 pr-4 font-display text-xl font-normal text-blue">{label}</th>;
 
   return (
     <section aria-labelledby="passports-h" className="mt-10">
       {/* search gets its own row, so the dropdowns are wide enough for long program names and georgian labels */}
       <form action="/admin/passports" className="grid grid-cols-1 gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
-        {f.sort !== "newest" && <input type="hidden" name="sort" value={f.sort} />}
+        {Object.entries(sortParams(f)).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
         <label className="flex flex-col gap-1 lg:col-span-4">
           <span className="font-display text-xl text-ink">{t.search}</span>
           <input type="search" name="q" defaultValue={f.q} placeholder={t.searchPlaceholder} className={field} />
@@ -69,7 +76,7 @@ export default async function AdminPassportsPage({ searchParams }: PageProps<"/a
         <h2 id="passports-h" className="font-display text-4xl text-ink">{fill(total === 1 ? t.countOne : t.count, { n: total })}</h2>
         <span className="flex flex-wrap items-baseline gap-4">
           {filtered && <Link href="/admin/passports" className={`text-ink ${link}`}>{t.clear}</Link>}
-          <a href={`/api/admin/export${queryString({ kind: "passports", q: f.q, program: f.program, level: f.level, updated: f.updated, sort: f.sort })}`}
+          <a href={`/api/admin/export${queryString({ kind: "passports", q: f.q, program: f.program, level: f.level, updated: f.updated, sort: f.sort, dir: f.dir })}`}
             className="border-2 border-ink px-4 pt-2 pb-1.5 font-display text-xl text-ink hover:bg-ink hover:text-white">{d.admin.records.download}</a>
         </span>
       </div>
@@ -114,7 +121,7 @@ export default async function AdminPassportsPage({ searchParams }: PageProps<"/a
         </div>
       )}
 
-      <Pager path="/admin/passports" params={{ q: f.q, program: f.program, level: f.level, updated: f.updated, sort: f.sort === "newest" ? "" : f.sort }}
+      <Pager path="/admin/passports" params={{ q: f.q, program: f.program, level: f.level, updated: f.updated, ...sortParams(f) }}
         page={page} pages={pages} t={d.admin.pager} />
     </section>
   );

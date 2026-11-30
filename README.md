@@ -20,7 +20,7 @@ Built by team **Git Happens** (Oto Sepashvili, Nika Loliashvili) for the BTU AI 
 
 ## What it does
 
-- **BTU staff** add skill records on the admin pages: one at a time, from an Excel file, or from a workshop's list of who passed. Each person has a role (viewer, workshop editor, admin, superadmin), every record is checked before it is saved, and every action is logged with their name.
+- **BTU staff** add skill records on the admin pages: one at a time, from an Excel file, or from a workshop's list of who passed. Each person has a role (viewer, workshop editor, admin, superadmin), every record is checked before it is saved, and every action is logged with their name. New students and skills get their IDs from the system, and program and level are picked from BTU's official list.
 - **Workshops and hackathons** that earn a skill are listed on the site, each with a link to its registration form.
 - **Students** get one permanent Passport ID. Each confirmed skill issues a new version: a new PDF, a new verification code and a new on-chain record. They sign in with their BTU Google account, download their PDFs, get an email for every new version and can add the passport to LinkedIn in one click.
 - **Employers** open the code from the PDF or its QR code and drop the PDF on the page. They get one of four answers: authentic and latest, authentic but outdated, modified, or unknown.
@@ -75,7 +75,7 @@ From the optional extras: a QR code on every PDF page, an admin panel with staff
 
 ## Stack
 
-TypeScript everywhere, so the hashing and chain-reading code is the same on the server and in the verifier's browser. Next.js 16 (site), a Node worker with pg-boss (queue in Postgres), PostgreSQL 17 with Drizzle, Gotenberg (headless Chromium) for the PDF, `@solana/kit` + `sas-lib`, Better Auth (BTU Google accounts only), Brevo for email. Runs as Docker Compose behind Caddy on one VM; GitHub Actions runs typecheck, lint, about 90 tests and a build on every push, plus a live check that verifies real issued PDFs (and the forged one from the pitch) against the public chain, the way a third party would: `pnpm --filter @passport/worker test:live`.
+TypeScript everywhere, so the hashing and chain-reading code is the same on the server and in the verifier's browser. Next.js 16 (site), a Node worker with pg-boss (queue in Postgres), PostgreSQL 17 with Drizzle, Gotenberg (headless Chromium) for the PDF, `@solana/kit` + `sas-lib`, Better Auth (BTU Google accounts only), Brevo for email. Runs as Docker Compose behind Caddy on one VM; GitHub Actions runs typecheck, lint, about 190 tests and a build on every push, plus a live check that verifies real issued PDFs (and the forged one from the pitch) against the public chain, the way a third party would: `pnpm --filter @passport/worker test:live`.
 
 ```
 apps/web        site: verify page, student page, admin, issuer file
@@ -83,6 +83,7 @@ apps/worker     issue queue, PDF, chain writes, revoke, email; scripts/ for keys
 packages/core   shared rules: record checks, roles, file parsing, codes, hashing, chain reads, verdicts
 packages/ledger every database write staff make, under the issue lock
 packages/db     schema and migrations
+ops/            nightly backup script for the server
 docs/           architecture (English, Georgian)
 ```
 
@@ -103,4 +104,4 @@ Production uses `docker-compose.prod.yml` (web, worker, Postgres, Gotenberg, Cad
 
 ## Before a real rollout
 
-Honest limits of the test deployment: it runs on Solana devnet with a test issuer on our domain; a superadmin can revoke an issued version from the website (its chain record is closed, the verify page shows the reason, and the student gets a corrected version without the wrong skill); backups and monitoring are not switched on, because all data is test data. The rollout plan: BTU's own authority key on a hardware wallet, the issuer file on btu.edu.ge, mainnet with daily batching, backups and alerts, then a gradual start with one group of students. See [section 8 of the architecture](docs/ARCHITECTURE.md#8-for-a-real-rollout).
+Honest limits of the test deployment: it runs on Solana devnet with a test issuer on our domain, over the free public devnet endpoint. A superadmin can revoke an issued version from the website (its chain record is closed, the verify page shows the reason, and the student gets a corrected version without the wrong skill). Nightly backups run on the server ([ops/passport-backup.sh](ops/passport-backup.sh), 14 days kept, restore tested) but stay on that same server, and monitoring is not switched on yet. The rollout plan: BTU's own authority key on a hardware wallet, a BTU domain before the first real passport (it is printed in every QR code), BTU's own Google sign-in, email sender and Solana provider, mainnet with daily batching, an off-site backup copy and alerts, then a gradual start with one group of students. See [section 8 of the architecture](docs/ARCHITECTURE.md#8-for-a-real-rollout).
